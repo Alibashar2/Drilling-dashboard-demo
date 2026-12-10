@@ -1,0 +1,2 @@
+# upstream/ is a byte-for-byte copy checked by SHA-256: store and check it out exactly as it is
+upstream/** -text
