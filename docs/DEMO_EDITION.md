@@ -36,6 +36,8 @@ drilling-dashboard-demo/            ← its own folder, package.json, node_modul
 * **Same algorithms, not re-implementations.** Every page, chart, calculation, matching rule, KPI, estimate, time-zone
   conversion and the report reader are the original files in `upstream/`, imported unchanged. `vite.config.ts`
   replaces exactly **two** modules (database adapter and authentication); nothing that computes a figure is replaced.
+  Features the demo does not offer are cut out of original pages at build time (`demo/patches.ts`, currently: the
+  Platform catalog card on Home); the files in `upstream/` stay untouched, and the build stops if a cut no longer matches.
 * **No drift.** `npm run check-upstream` (also run by `npm run build` and the tests) fails if any file in `upstream/`
   differs from its recorded hash. To bring in later changes of the original: `npm run sync-upstream`, then
   `npm run build-dataset -- <XX-1.xlsx> <XX-2.xlsx>` and `npm test`.
@@ -98,7 +100,7 @@ interval, two serial-number discrepancies) are kept and visible in each well's "
 
 | Requested module | In the demo |
 |---|---|
-| Home / Overview | ✔ (catalog PDF download included) |
+| Home / Overview | ✔ (without the Platform catalog PDF card) |
 | Drilling Simulation | ✔ play / pause / timeline / day / depth / section filter; review and acknowledgement of alerts are write actions and are hidden |
 | Historical Wells (+ detail) | ✔ custom well ordering is a write action and is hidden |
 | Problems & Lessons Learned | ✔ classification cards, filters, problem reports; *Record a problem*, confirm / dismiss / edit / delete hidden |
@@ -116,7 +118,7 @@ Other limitations:
   no data.
 * All 106 problems are *suspected* (as imported); there are no engineer-confirmed or dismissed records because no
   engineer reviewed these wells in the demo, and anomalies are not created automatically by the original either.
-* The catalog PDF describes the whole platform, including modules that are not part of the demo.
+* The Platform catalog PDF of the original Home page is not offered in the demo.
 
 ## 6. Commands
 

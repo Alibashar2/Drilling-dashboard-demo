@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { DEMO_PATCHES, applyPatches } from './demo/patches';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const at = (p: string) => resolve(ROOT, p);
@@ -30,6 +31,12 @@ export function overridePlugin(map: Record<string, string>): Plugin {
       const to = r && !r.external ? table.get(key(r.id)) : undefined;
       // an override importing the original module's types (type-only, erased) must not resolve to itself
       return to && key(importer) !== key(to) ? to : null;
+    },
+    // build-time removals of features the demo does not offer (demo/patches.ts); upstream files stay untouched on disk
+    transform(code, id) {
+      const p = DEMO_PATCHES.find(x => key(at(x.file)) === key(id));
+      if (!p) return null;
+      try { return { code: applyPatches(p.file, code), map: null }; } catch (e) { this.error((e as Error).message); }
     },
   };
 }

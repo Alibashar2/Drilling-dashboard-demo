@@ -12,6 +12,7 @@ import { openDemoDatabase, ReadOnlyAdapter } from '../demo/src/db/readOnlyAdapte
 import { PUBLIC_VISITOR } from '../demo/src/db/publicAuth';
 import { checkDataset, type DemoDataset } from '../demo/src/dataset';
 import { READ_ONLY_MESSAGE } from '../demo/src/readOnly';
+import { applyPatches } from '../demo/patches';
 import type { User } from '../upstream/src/lib/types';
 
 const FILE = 'public/data/demo-dataset.json';
@@ -31,6 +32,15 @@ describe('Demo Edition build wiring', () => {
     const original = body(readFileSync('upstream/src/db/adapter.ts', 'utf8'), /  private norm<T>/, /\n}\n/);
     const demo = body(readFileSync('demo/src/db/pgliteSql.ts', 'utf8'), /  private norm<T>/, /  \/\/ --- end: identical/);
     expect(demo).toBe(original);
+  });
+  it('the Home page is built without the Platform catalog card (and nothing else of the page is removed)', () => {
+    const original = readFileSync('upstream/src/pages/Home.tsx', 'utf8');
+    const built = applyPatches('upstream/src/pages/Home.tsx', original);
+    expect(original).toContain('Download catalog');
+    expect(built).not.toContain('Download catalog');
+    expect(built).not.toContain('Platform catalog (PDF)');
+    expect(built).toContain('Open drilling simulation');
+    expect(original.split('\n').length - built.split('\n').length).toBe(13);
   });
   it('upstream/ is still a byte-for-byte copy of the original application (no hand edits)', () => {
     expect(() => execFileSync('node', ['scripts/sync-upstream.mjs', '--check'], { encoding: 'utf8' })).not.toThrow();
