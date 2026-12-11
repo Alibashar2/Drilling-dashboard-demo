@@ -38,6 +38,8 @@ drilling-dashboard-demo/            ← its own folder, package.json, node_modul
   replaces exactly **two** modules (database adapter and authentication); nothing that computes a figure is replaced.
   Features the demo does not offer are cut out of original pages at build time (`demo/patches.ts`, currently: the
   Platform catalog card on Home); the files in `upstream/` stay untouched, and the build stops if a cut no longer matches.
+  The same file holds one correction: a BOP task coded under a "Wireline run" activity counts as a BOP operation, so
+  XX-2's nipple-down (`Daily Time Breakdown.xlsx!Q442`, 1.5 h) appears under BOP N/D instead of wireline logging.
 * **No drift.** `npm run check-upstream` (also run by `npm run build` and the tests) fails if any file in `upstream/`
   differs from its recorded hash. To bring in later changes of the original: `npm run sync-upstream`, then
   `npm run build-dataset -- <XX-1.xlsx> <XX-2.xlsx>` and `npm test`.

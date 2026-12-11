@@ -1,6 +1,6 @@
-// Build-time removals from original pages, for features the Demo Edition does not offer. The files in upstream/
-// stay byte-for-byte copies; the change is made only while compiling. If the original page changes so that a
-// removal no longer matches exactly once, the build stops with an error instead of silently shipping the feature.
+// Build-time changes to original files: removals of features the Demo Edition does not offer, and corrections the original
+// application does not have yet. The files in upstream/ stay byte-for-byte copies; a change is made only while compiling. If
+// the original file changes so that a change no longer matches exactly once, the build stops with an error.
 export interface DemoPatch { file: string; why: string; find: RegExp; replace: string }
 
 export const DEMO_PATCHES: DemoPatch[] = [
@@ -9,6 +9,12 @@ export const DEMO_PATCHES: DemoPatch[] = [
     why: 'the Platform catalog (PDF) card is not part of the Demo Edition',
     find: /\r?\n {6}<Card>\r?\n {8}<div className="flex flex-wrap items-center gap-3 pt-3">\r?\n {10}<BookOpen [\s\S]*?Download catalog[\s\S]*?<\/Card>\r?\n/g,
     replace: '\n',
+  },
+  {
+    file: 'upstream/src/lib/operations.ts',
+    why: 'a "Nipple down B.O.P" task coded under a "Wireline run" activity is a BOP operation, not wireline logging (XX-2, cell Q442)',
+    find: /\|\| \/wireline\/\.test\(p\)\) return r\(/g,
+    replace: '|| (/wireline/.test(p) && !T(/b\\.?o\\.?p/, t))) return r(',
   },
 ];
 
