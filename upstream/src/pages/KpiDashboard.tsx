@@ -13,7 +13,7 @@ import { fmt } from '../lib/units';
 import { axis, chartBase, EChart, PALETTE } from '../components/EChart';
 import { ExportButtons } from '../components/ReportView';
 import { inch } from '../components/SimPanels';
-import { Badge, Button, Card, DataTable, Empty, Field, Input, Modal, Notice, PageHeader, Select, Spinner, useAsync } from '../components/ui';
+import { Badge, Button, Card, DataTable, Empty, Field, Input, Modal, MultiSelect, Notice, PageHeader, Select, Spinner, useAsync } from '../components/ui';
 
 type Cat = 'all' | 'rop' | 'casing' | 'bha' | 'bop';
 interface Detail { title: string; sub: string; value: string; calc: Calc }
@@ -30,12 +30,14 @@ export default function KpiDashboard() {
     return { wells, canon: repo.canonResolver(formations) };
   }, []);
   const [f, setF] = useState<Filters>(NO_FILTERS);
+  const [wellIds, setWellIds] = useState<string[]>([]);   // selected wells; empty = all wells
   const [cat, setCat] = useState<Cat>('all');
   const [detail, setDetail] = useState<Detail | null>(null);
   const sectionsRef = useRef<Record<Exclude<Cat, 'all'>, HTMLDivElement | null>>({ rop: null, casing: null, bha: null, bop: null });
 
   const all = data.data?.wells ?? [];
-  const sel = useMemo(() => (f.wellId ? all.filter(w => w.well.id === f.wellId) : all), [all, f.wellId]);
+  const sel = useMemo(() => (wellIds.length ? all.filter(w => wellIds.includes(w.well.id)) : all), [all, wellIds]);
+  const wellNames = wellIds.length ? sel.map(w => w.well.name) : null;
   const F: Filters = f;
 
   // ---- filter options: only values present in the selected wells' data
@@ -57,8 +59,15 @@ export default function KpiDashboard() {
   if (data.error) return <Notice kind="error">{data.error}</Notice>;
   if (!all.length) return <Empty title={t('No drilling data')} text={t('Add a well with drilling data first. The KPI Dashboard only uses actual well data.')} />;
 
-  const setWell = (id: string) => setF({ ...NO_FILTERS, wellId: id || null });
-  const reset = () => { setF(NO_FILTERS); setCat('all'); };
+  // changing the wells keeps the section / formation filter only while one of the selected wells recorded it
+  const setWells = (ids: string[]) => {
+    const ws = ids.length ? all.filter(w => ids.includes(w.well.id)) : all;
+    setWellIds(ids);
+    setF(x => ({ ...x,
+      holeSize: ws.some(w => wellSections(w).some(s => s.holeSize === x.holeSize)) ? x.holeSize : null,
+      formation: ws.some(w => wellFormations(w).includes(x.formation ?? '')) ? x.formation : null }));
+  };
+  const reset = () => { setWellIds([]); setF(NO_FILTERS); setCat('all'); };
   const show = (c: Exclude<Cat, 'all'>) => cat === 'all' || cat === c;
   const open = (c: Exclude<Cat, 'all'>) => { setCat(c); setTimeout(() => sectionsRef.current[c]?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
   const secName = (h: number | null, no: number | null) => (h == null ? t(NA_SECTION) : `${inch(h)}${no != null ? ` · ${t('Section')} ${no}` : ''}`);
@@ -75,7 +84,7 @@ export default function KpiDashboard() {
 
   // ---------------------------------------------------------------- export (respects the filters)
   const filterText = () => [
-    [t('Well'), f.wellId ? sel[0]?.well.name ?? '' : t('All wells')], [t('Hole section'), f.holeSize != null ? `${inch(f.holeSize)}` : t('All')],
+    [t('Well'), wellNames ? wellNames.join(', ') : t('All wells')], [t('Hole section'), f.holeSize != null ? `${inch(f.holeSize)}` : t('All')],
     [t('Formation'), f.formation ?? t('All')], [t('Depth unit'), U.dl],
   ] as [string, string][];
   const r1 = (v: number | null, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
@@ -95,7 +104,7 @@ export default function KpiDashboard() {
       { heading: 'Well-to-well comparison', columns: ['Well', `ROP (${rl})`, `Casing speed (${rl})`, `BHA trip speed (${rl})`, 'BOP N/U avg (h)', 'BOP N/D avg (h)'],
         rows: sel.map(w => { const c = cards([w], rows.rs.filter(r => r.wellId === w.well.id), rows.cs.filter(r => r.wellId === w.well.id), rows.bh.filter(r => r.wellId === w.well.id), rows.bp.filter(e => e.wellId === w.well.id)); return [w.well.name, ...c.map(x => (x.value == null ? 'Insufficient Data' : r1(x.unit === 'h' ? x.value : U.r(x.value), 2)))]; }) },
     ];
-    return { title: 'KPI Dashboard', subtitle: f.wellId ? sel[0]?.well.name : 'All wells',
+    return { title: 'KPI Dashboard', subtitle: !wellNames ? 'All wells' : wellNames.length <= 3 ? wellNames.join(', ') : `${wellNames.length} wells`,
       meta: [...filterText(), ['Source', `${sel.length} well(s) · calculated from the stored drilling records and operations`]], tables,
       notes: [
         'ROP = total drilled footage ÷ total on-bottom drilling time (rotary + slide, NPT excluded); minimum / maximum = interval-average ROP of individual report entries.',
@@ -135,7 +144,8 @@ export default function KpiDashboard() {
       {/* ---------------------------------------------------------- filters */}
       <Card>
         <div className="grid gap-3 pt-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label={t('Well')}><Select value={f.wellId ?? ''} onChange={e => setWell(e.target.value)}><option value="">{t('All wells')} ({all.length})</option>{all.map(w => <option key={w.well.id} value={w.well.id}>{w.well.name}</option>)}</Select></Field>
+          <MultiSelect label={t('Wells')} value={wellIds} onChange={setWells} allLabel={`${t('All wells')} (${all.length})`} manyLabel={n => `${n} ${t('wells selected')}`}
+            options={all.map(w => ({ id: w.well.id, label: w.well.name, color: color(w.well.id) }))} />
           <Field label={t('Hole section')}><Select value={f.holeSize ?? ''} onChange={e => setF({ ...f, holeSize: e.target.value === '' ? null : Number(e.target.value) })} disabled={!opts.sizes.length}>
             <option value="">{opts.sizes.length ? t('All') : t('Data Not Available')}</option>{opts.sizes.map(([h, no]) => <option key={h} value={h}>{secName(h, no)}</option>)}</Select></Field>
           <Field label={t('Formation')}><Select value={f.formation ?? ''} onChange={e => setF({ ...f, formation: e.target.value || null })} disabled={!opts.forms.length}>

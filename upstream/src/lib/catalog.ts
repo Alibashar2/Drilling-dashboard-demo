@@ -66,7 +66,7 @@ export function catalogSections(wells: WellSummary[], depthUnit: 'ft' | 'm'): Se
         { h2: 'Well Comparison' },
         { p: 'Depth logs per drilling parameter (value across the top, MD down) for several wells, each scrolling through the depth on its own; point selection synchronised across parameters (all / independent / custom); a point analysis panel comparing every well at the selected depth or time, changes before and after it, recorded events, other wells\' problems and an interpretation classed as confirmed / data-supported / possible.' },
         { h2: 'KPI Dashboard' },
-        { p: 'ROP per hole section and per formation, casing and BHA tripping speed, BOP nipple-up and nipple-down time, for all wells, one well, or one section / formation; every figure opens its formula, included records and excluded records; exports to PDF and Excel.' },
+        { p: 'ROP per hole section and per formation, casing and BHA tripping speed, BOP nipple-up and nipple-down time, for all wells, any selection of wells, or one section / formation; every figure opens its formula, included records and excluded records; exports to PDF and Excel.' },
         { h2: 'Drilling Time Estimation' },
         { p: 'Estimates the drilling time of a planned well (its hole sections and depths) from comparable offset sections: optimistic, most likely and pessimistic time per section and in total, expected completion dates, a time breakdown, the offset wells used and a confidence level.' },
         { h2: 'Settings & Data Management' },
